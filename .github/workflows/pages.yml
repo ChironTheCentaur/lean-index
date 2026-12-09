@@ -1,0 +1,49 @@
+name: Build and deploy the index
+
+on:
+  schedule:
+    - cron: "53 7 * * *"   # daily, 07:53 UTC (after the profile tracker's 06:17 run)
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Self-test (one planted case per rule, compared as sets; four breaks must be seen)
+        run: python3 -I test_index.py
+      - name: Fetch public repositories
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/fetch_repos.sh "${{ github.repository_owner }}" "$RUNNER_TEMP/src/repos"
+      - name: Build the index
+        run: |
+          python3 -I index_theorems.py --repos "$RUNNER_TEMP/src/repos" --owner "${{ github.repository_owner }}" \
+            --tracker "$RUNNER_TEMP/src/tracker.md" --out _site
+          python3 -I -c "import json,sys; d=json.load(open('_site/theorems.json')); sys.exit(0 if d['total'] and d['accepted_upstream'] else 1)"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

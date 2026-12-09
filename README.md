@@ -3,7 +3,7 @@
 **Live: https://chironthecentaur.github.io/lean-index/**
 
 A searchable list of every public `theorem` and `lemma` in ChironTheCentaur's public Lean repositories.
-Each name links to the line it is stated on, at the commit that was indexed. The page is rebuilt daily
+Each name links to the line it is stated on, at the commit that was indexed. The page is rebuilt every 3 days
 by a GitHub Action from the public repositories alone.
 
 ## What is counted
